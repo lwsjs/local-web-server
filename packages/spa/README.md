@@ -12,6 +12,7 @@
 Adds the following options to lws.
 
 ```
+--not-found file              Serve this file for missing HTML pages with status 404.
 --spa, -s file                 Path to a Single Page App, e.g. app.html.
 --spa.asset-test RegExp        A regular expression to identify an asset file. Defaults to ".", meaning the
                                server will only read from disk if the requested path contains a ".". This
