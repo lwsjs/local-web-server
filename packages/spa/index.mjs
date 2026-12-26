@@ -11,6 +11,12 @@ class SPA extends EventEmitter {
   optionDefinitions () {
     return [
       {
+        name: 'not-found',
+        type: String,
+        typeLabel: '{underline file}',
+        description: 'Serve this file for missing HTML pages with status 404.'
+      },
+      {
         name: 'spa',
         type: String,
         alias: 's',
@@ -33,10 +39,10 @@ class SPA extends EventEmitter {
 
   middleware (options) {
     const spa = options.spa
-    if (spa) {
+    if (spa || options.notFound) {
       const root = path.resolve(options.directory || process.cwd())
       this.emit('verbose', 'middleware.spa.config', { spa, root, spaAssetTest: options.spaAssetTest, spaAssetTestFs: options.spaAssetTestFs })
-      return function (ctx, next) {
+      return async function (ctx, next) {
         const route = ctx.request.path
         let isStatic
         if (options.spaAssetTest) {
@@ -49,10 +55,14 @@ class SPA extends EventEmitter {
         } else {
           isStatic = /\./.test(route)
         }
-        if (ctx.accepts('text/html') && !isStatic) {
+        if (spa && ctx.accepts('text/html') && !isStatic) {
           return send(ctx, spa, { root })
-        } else {
-          return next()
+        }
+        await next()
+        if (options.notFound && ctx.status === 404 && ctx.body == null &&
+            (ctx.method === 'GET' || ctx.method === 'HEAD') && ctx.accepts('text/html')) {
+          await send(ctx, options.notFound, { root })
+          ctx.status = 404
         }
       }
     }
